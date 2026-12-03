@@ -86,6 +86,20 @@ live.all('/notifications/stock/*', async (c) => {
   })
 })
 
+// Tickets and Customers list signals: the storefront and CREOMS both change those lists.
+live.all('/notifications/staff/*', async (c) => {
+  const code = c.get('caller').systemCode
+  if (code !== 'ECOM' && code !== 'CRMS')
+    return c.json({ error: 'storefront or CREOMS Caller required' }, 403)
+  if (c.req.method !== 'POST' || c.req.path !== '/notifications/staff/changed')
+    return c.json({ error: 'not found' }, 404)
+  return forward(c, {
+    prefix: '/notifications',
+    baseUrl: c.env.NOTIFICATIONS_URL,
+    headers: { Authorization: `Bearer ${c.env.NOTIFICATIONS_TOKEN}` },
+  })
+})
+
 // Guard the whole prefix so the general notifications proxy cannot publish for other Callers.
 live.all('/notifications/orders/*', async (c) => {
   if (c.get('caller').systemCode !== 'ECOM')
