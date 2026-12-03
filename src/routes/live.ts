@@ -100,6 +100,17 @@ live.all('/notifications/staff/*', async (c) => {
   })
 })
 
+// AI auto-replies the storefront has saved; only it may post into a conversation room.
+live.post('/notifications/conversations/:ticketId/messages', async (c) => {
+  if (c.get('caller').systemCode !== 'ECOM')
+    return c.json({ error: 'storefront Caller required' }, 403)
+  return forward(c, {
+    prefix: '/notifications',
+    baseUrl: c.env.NOTIFICATIONS_URL,
+    headers: { Authorization: `Bearer ${c.env.NOTIFICATIONS_TOKEN}` },
+  })
+})
+
 // Guard the whole prefix so the general notifications proxy cannot publish for other Callers.
 live.all('/notifications/orders/*', async (c) => {
   if (c.get('caller').systemCode !== 'ECOM')
