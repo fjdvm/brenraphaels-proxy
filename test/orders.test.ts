@@ -152,6 +152,21 @@ it('allows only ECOM to publish the Staff Orders signal', async () => {
   expect(h.sent[0].headers.get('authorization')).toBe('Bearer service-token')
 })
 
+it('lets only the storefront and CREOMS signal Staff Tickets and Customers', async () => {
+  const h = await harness()
+  expect((await h.post('/notifications/staff/changed', { topic: 'tickets' }, 'ims-key')).status).toBe(403)
+  expect((await h.post('/notifications/staff/changed', { topic: 'tickets' }, 'unknown')).status).toBe(401)
+  expect((await h.post('/notifications/staff/other', { topic: 'tickets' }, 'crms-key')).status).toBe(404)
+  expect(h.sent).toHaveLength(0)
+  expect((await h.post('/notifications/staff/changed', { topic: 'tickets' }, 'crms-key')).status).toBe(200)
+  expect((await h.post('/notifications/staff/changed', { topic: 'customers' })).status).toBe(200)
+  expect(h.sent.map((s) => s.url)).toEqual([
+    'https://notify.test/staff/changed',
+    'https://notify.test/staff/changed',
+  ])
+  expect(h.sent[0].headers.get('authorization')).toBe('Bearer service-token')
+})
+
 it('issues Staff stock passes only for CRMS and the IMS and joins only the stock channel', async () => {
   const h = await harness()
   const body = { userId: 'staff-1', channel: 'staff-stock' }
