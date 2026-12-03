@@ -213,3 +213,14 @@ it('keeps a Caller key mandatory on every stock path except the Staff live socke
     expect((await h.request(path)).status, path).toBe(401)
   expect(h.sent).toEqual([])
 })
+
+it('lets only the storefront post an AI auto-reply into a conversation room', async () => {
+  const h = await harness()
+  const body = { id: 'ai-1', text: 'Hello' }
+  expect((await h.post('/notifications/conversations/42/messages', body, 'crms-key')).status).toBe(403)
+  expect((await h.post('/notifications/conversations/42/messages', body, 'unknown')).status).toBe(401)
+  expect(h.sent).toHaveLength(0)
+  expect((await h.post('/notifications/conversations/42/messages', body)).status).toBe(200)
+  expect(h.sent.map((s) => s.url)).toEqual(['https://notify.test/conversations/42/messages'])
+  expect(h.sent[0].headers.get('authorization')).toBe('Bearer service-token')
+})
